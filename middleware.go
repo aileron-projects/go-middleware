@@ -93,20 +93,20 @@ func (f ClientMiddlewareFunc) ClientMiddleware(next http.RoundTripper) http.Roun
 }
 
 // insertAt inserts elems at the given index position of target.
-// It returns target itself when elems is empty.
+// It always returns a newly allocated slice and does not modify target.
 func insertAt[S ~[]T, T any](index int, target, elems S) []T {
 	if len(elems) == 0 {
-		return target
+		return slices.Clone(target)
 	}
 	index = min(max(0, index), len(target))
-	return slices.Insert(target, index, elems...)
+	return slices.Concat(target[:index], elems, target[index:])
 }
 
 // insertAll inserts elems before and after each element of target.
-// It returns target itself when target or elems is empty.
+// It always returns a newly allocated slice and does not modify target.
 func insertAll[S ~[]T, T any](target, elems S) []T {
 	if len(target) == 0 || len(elems) == 0 {
-		return target
+		return slices.Clone(target)
 	}
 	n := len(target) + (len(target)+1)*len(elems)
 	arr := make([]T, 0, n)
@@ -119,10 +119,10 @@ func insertAll[S ~[]T, T any](target, elems S) []T {
 }
 
 // insertBeforeAll inserts elems before each element of target.
-// It returns target itself when target or elems is empty.
+// It always returns a newly allocated slice and does not modify target.
 func insertBeforeAll[S ~[]T, T any](target, elems S) []T {
 	if len(target) == 0 || len(elems) == 0 {
-		return target
+		return slices.Clone(target)
 	}
 	n := len(target) * (1 + len(elems))
 	arr := make([]T, 0, n)
@@ -134,10 +134,10 @@ func insertBeforeAll[S ~[]T, T any](target, elems S) []T {
 }
 
 // insertAfterAll inserts elems after each element of target.
-// It returns target itself when target or elems is empty.
+// It always returns a newly allocated slice and does not modify target.
 func insertAfterAll[S ~[]T, T any](target, elems S) []T {
 	if len(target) == 0 || len(elems) == 0 {
-		return target
+		return slices.Clone(target)
 	}
 	n := len(target) * (1 + len(elems))
 	arr := make([]T, 0, n)

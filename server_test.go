@@ -2,6 +2,7 @@ package middleware_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/aileron-projects/go-middleware"
@@ -342,4 +343,152 @@ func TestServerMiddlewareChain_InsertAfterAllFunc(t *testing.T) {
 	c1.Terminate(h).ServeHTTP(nil, nil)
 	tester.AssertEqual(t, true, h.called)
 	tester.AssertDeepEqual(t, []string{"m1", "m3", "m4", "m2", "m3", "m4"}, list)
+}
+
+func TestServerMiddlewareChain_doesNotModifyExistingSlices(t *testing.T) {
+	t.Parallel()
+	list := []string{}
+	newM := func(name string) middleware.ServerMiddleware {
+		return &testServerMiddleware{name: name, list: &list}
+	}
+	a, b, c, d, x, y := newM("A"), newM("B"), newM("C"), newM("D"), newM("x"), newM("y")
+	fx, fy, fd := x.ServerMiddleware, y.ServerMiddleware, d.ServerMiddleware
+
+	// names returns the names of the middlewares in the order they are called.
+	names := func(chain middleware.ServerMiddlewareChain) []string {
+		list = list[:0]
+		chain.Terminate(&testHandler{}).ServeHTTP(nil, nil)
+		return slices.Clone(list)
+	}
+	// withSpareCap returns a chain of ms that has spare capacity,
+	// as chains built by repeated Append usually do.
+	withSpareCap := func(ms ...middleware.ServerMiddleware) middleware.ServerMiddlewareChain {
+		return append(make(middleware.ServerMiddlewareChain, 0, len(ms)+10), ms...)
+	}
+
+	t.Run("Append", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		ms := withSpareCap(x, y)
+		got := base.Append(ms...)
+		// Calling it again on the same base or with the same arguments must not break got.
+		_ = withSpareCap(d).Append(ms...)
+		_ = base.Append(d)
+		tester.AssertDeepEqual(t, []string{"A", "B", "C", "x", "y"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{x, y}, ms)
+	})
+
+	t.Run("AppendFunc", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		got := base.AppendFunc(fx, fy)
+		// Calling it again on the same base must not break got.
+		_ = base.AppendFunc(fd)
+		tester.AssertDeepEqual(t, []string{"A", "B", "C", "x", "y"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+	})
+
+	t.Run("Prepend", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		ms := withSpareCap(x, y)
+		got := base.Prepend(ms...)
+		// Calling it again on the same base or with the same arguments must not break got.
+		_ = withSpareCap(d).Prepend(ms...)
+		_ = base.Prepend(d)
+		tester.AssertDeepEqual(t, []string{"x", "y", "A", "B", "C"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{x, y}, ms)
+	})
+
+	t.Run("PrependFunc", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		got := base.PrependFunc(fx, fy)
+		// Calling it again on the same base must not break got.
+		_ = base.PrependFunc(fd)
+		tester.AssertDeepEqual(t, []string{"x", "y", "A", "B", "C"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+	})
+
+	t.Run("InsertAt", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		ms := withSpareCap(x, y)
+		got := base.InsertAt(1, ms...)
+		// Calling it again on the same base or with the same arguments must not break got.
+		_ = withSpareCap(d).InsertAt(1, ms...)
+		_ = base.InsertAt(1, d)
+		tester.AssertDeepEqual(t, []string{"A", "x", "y", "B", "C"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{x, y}, ms)
+	})
+
+	t.Run("InsertAtFunc", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		got := base.InsertAtFunc(1, fx, fy)
+		// Calling it again on the same base must not break got.
+		_ = base.InsertAtFunc(1, fd)
+		tester.AssertDeepEqual(t, []string{"A", "x", "y", "B", "C"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+	})
+
+	t.Run("InsertAll", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		ms := withSpareCap(x, y)
+		got := base.InsertAll(ms...)
+		// Calling it again on the same base or with the same arguments must not break got.
+		_ = withSpareCap(d).InsertAll(ms...)
+		_ = base.InsertAll(d)
+		tester.AssertDeepEqual(t, []string{"x", "y", "A", "x", "y", "B", "x", "y", "C", "x", "y"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{x, y}, ms)
+	})
+
+	t.Run("InsertAllFunc", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		got := base.InsertAllFunc(fx, fy)
+		// Calling it again on the same base must not break got.
+		_ = base.InsertAllFunc(fd)
+		tester.AssertDeepEqual(t, []string{"x", "y", "A", "x", "y", "B", "x", "y", "C", "x", "y"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+	})
+
+	t.Run("InsertBeforeAll", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		ms := withSpareCap(x, y)
+		got := base.InsertBeforeAll(ms...)
+		// Calling it again on the same base or with the same arguments must not break got.
+		_ = withSpareCap(d).InsertBeforeAll(ms...)
+		_ = base.InsertBeforeAll(d)
+		tester.AssertDeepEqual(t, []string{"x", "y", "A", "x", "y", "B", "x", "y", "C"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{x, y}, ms)
+	})
+
+	t.Run("InsertBeforeAllFunc", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		got := base.InsertBeforeAllFunc(fx, fy)
+		// Calling it again on the same base must not break got.
+		_ = base.InsertBeforeAllFunc(fd)
+		tester.AssertDeepEqual(t, []string{"x", "y", "A", "x", "y", "B", "x", "y", "C"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+	})
+
+	t.Run("InsertAfterAll", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		ms := withSpareCap(x, y)
+		got := base.InsertAfterAll(ms...)
+		// Calling it again on the same base or with the same arguments must not break got.
+		_ = withSpareCap(d).InsertAfterAll(ms...)
+		_ = base.InsertAfterAll(d)
+		tester.AssertDeepEqual(t, []string{"A", "x", "y", "B", "x", "y", "C", "x", "y"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{x, y}, ms)
+	})
+
+	t.Run("InsertAfterAllFunc", func(t *testing.T) {
+		base := withSpareCap(a, b, c)
+		got := base.InsertAfterAllFunc(fx, fy)
+		// Calling it again on the same base must not break got.
+		_ = base.InsertAfterAllFunc(fd)
+		tester.AssertDeepEqual(t, []string{"A", "x", "y", "B", "x", "y", "C", "x", "y"}, names(got))
+		tester.AssertDeepEqual(t, middleware.ServerMiddlewareChain{a, b, c}, base)
+	})
 }

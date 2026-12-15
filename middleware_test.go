@@ -84,8 +84,13 @@ func TestInsertAt(t *testing.T) {
 	}
 	for i, tc := range testCases {
 		t.Run("case:"+strconv.Itoa(i), func(t *testing.T) {
-			got := insertAt(tc.index, tc.target, tc.elems)
+			// Give the inputs spare capacity so that an implementation
+			// writing into their underlying arrays is detected.
+			target, elems := withSpareCap(tc.target), withSpareCap(tc.elems)
+			got := insertAt(tc.index, target, elems)
 			tester.AssertDeepEqual(t, tc.want, got)
+			tester.AssertDeepEqual(t, tc.target, target)
+			tester.AssertDeepEqual(t, tc.elems, elems)
 		})
 	}
 }
@@ -106,8 +111,13 @@ func TestInsertAll(t *testing.T) {
 	}
 	for i, tc := range testCases {
 		t.Run("case:"+strconv.Itoa(i), func(t *testing.T) {
-			got := insertAll(tc.target, tc.elems)
+			// Give the inputs spare capacity so that an implementation
+			// writing into their underlying arrays is detected.
+			target, elems := withSpareCap(tc.target), withSpareCap(tc.elems)
+			got := insertAll(target, elems)
 			tester.AssertDeepEqual(t, tc.want, got)
+			tester.AssertDeepEqual(t, tc.target, target)
+			tester.AssertDeepEqual(t, tc.elems, elems)
 		})
 	}
 }
@@ -128,8 +138,13 @@ func TestInsertBeforeAll(t *testing.T) {
 	}
 	for i, tc := range testCases {
 		t.Run("case:"+strconv.Itoa(i), func(t *testing.T) {
-			got := insertBeforeAll(tc.target, tc.elems)
+			// Give the inputs spare capacity so that an implementation
+			// writing into their underlying arrays is detected.
+			target, elems := withSpareCap(tc.target), withSpareCap(tc.elems)
+			got := insertBeforeAll(target, elems)
 			tester.AssertDeepEqual(t, tc.want, got)
+			tester.AssertDeepEqual(t, tc.target, target)
+			tester.AssertDeepEqual(t, tc.elems, elems)
 		})
 	}
 }
@@ -150,8 +165,19 @@ func TestInsertAfterAll(t *testing.T) {
 	}
 	for i, tc := range testCases {
 		t.Run("case:"+strconv.Itoa(i), func(t *testing.T) {
-			got := insertAfterAll(tc.target, tc.elems)
+			// Give the inputs spare capacity so that an implementation
+			// writing into their underlying arrays is detected.
+			target, elems := withSpareCap(tc.target), withSpareCap(tc.elems)
+			got := insertAfterAll(target, elems)
 			tester.AssertDeepEqual(t, tc.want, got)
+			tester.AssertDeepEqual(t, tc.target, target)
+			tester.AssertDeepEqual(t, tc.elems, elems)
 		})
 	}
+}
+
+// withSpareCap returns a copy of s that has spare capacity,
+// as chains built by repeated Append usually do.
+func withSpareCap(s []string) []string {
+	return append(make([]string, 0, len(s)+10), s...)
 }

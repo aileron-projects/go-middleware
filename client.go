@@ -42,25 +42,25 @@ func (c ClientMiddlewareChain) TerminateFunc(rt RoundTripperFunc) http.RoundTrip
 // Append appends middlewares to the chain.
 // Given middlewares are added to the end of the chain.
 func (c ClientMiddlewareChain) Append(ms ...ClientMiddleware) ClientMiddlewareChain {
-	return append(c, ms...)
+	return slices.Concat(c, ms)
 }
 
 // AppendFunc appends middleware functions to the chain.
 // Given middlewares are added to the end of the chain.
 func (c ClientMiddlewareChain) AppendFunc(ms ...ClientMiddlewareFunc) ClientMiddlewareChain {
-	return append(c, toClientMiddleware(ms)...)
+	return slices.Concat(c, toClientMiddleware(ms))
 }
 
 // Prepend prepends middlewares to the chain.
 // Given middlewares are added to the front of the chain.
 func (c ClientMiddlewareChain) Prepend(ms ...ClientMiddleware) ClientMiddlewareChain {
-	return append(ms, c...)
+	return slices.Concat(ms, c)
 }
 
 // PrependFunc prepends middleware functions to the chain.
 // Given middlewares are added to the front of the chain.
 func (c ClientMiddlewareChain) PrependFunc(ms ...ClientMiddlewareFunc) ClientMiddlewareChain {
-	return append(toClientMiddleware(ms), c...)
+	return slices.Concat(toClientMiddleware(ms), c)
 }
 
 // InsertAt inserts middlewares at the given index.
@@ -138,8 +138,8 @@ func (c ClientMiddlewareChain) InsertAfterAllFunc(ms ...ClientMiddlewareFunc) Cl
 	return insertAfterAll(c, toClientMiddleware(ms))
 }
 
-func toClientMiddleware(fs []ClientMiddlewareFunc) []ClientMiddleware {
-	ms := make([]ClientMiddleware, 0, len(fs))
+func toClientMiddleware(fs []ClientMiddlewareFunc) ClientMiddlewareChain {
+	ms := make(ClientMiddlewareChain, 0, len(fs))
 	for _, f := range fs {
 		ms = append(ms, f)
 	}

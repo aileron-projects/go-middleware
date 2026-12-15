@@ -1,4 +1,4 @@
-<!-- markdownlint-disable MD033 MD041 -->
+<!-- markdownlint-disable MD013 MD033 MD041 -->
 
 <div align="center">
 
@@ -120,9 +120,21 @@ Each has a `...Func` variant that takes plain functions (e.g. `AppendFunc`).
 | `InsertAll`            | Insert before and after each middleware                  |
 | `Terminate`            | Wrap the final handler or round tripper with the chain   |
 
-Methods return the resulting chain instead of modifying the receiver in place, so assign the result.
-Like `append`, the result may share its underlying array,
-so use `slices.Clone` when deriving multiple chains from one base chain.
+Methods always return a new chain and never modify the receiver or the argument slices,
+so assign the result:
+
+```go
+chain = chain.AppendFunc(logging)
+```
+
+Unlike the built-in `append`, a result never shares its underlying array with the receiver,
+so multiple chains can be safely derived from one base chain:
+
+```go
+base := middleware.ServerMiddlewareChain{}.AppendFunc(logging)
+api := base.AppendFunc(auth)
+web := base.AppendFunc(session) // Does not affect api.
+```
 
 ## Docs & Examples
 

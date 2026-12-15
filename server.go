@@ -42,25 +42,25 @@ func (c ServerMiddlewareChain) TerminateFunc(h http.HandlerFunc) http.Handler {
 // Append appends middlewares to the chain.
 // Given middlewares are added to the end of the chain.
 func (c ServerMiddlewareChain) Append(ms ...ServerMiddleware) ServerMiddlewareChain {
-	return append(c, ms...)
+	return slices.Concat(c, ms)
 }
 
 // AppendFunc appends middleware functions to the chain.
 // Given middlewares are added to the end of the chain.
 func (c ServerMiddlewareChain) AppendFunc(ms ...ServerMiddlewareFunc) ServerMiddlewareChain {
-	return append(c, toServerMiddleware(ms)...)
+	return slices.Concat(c, toServerMiddleware(ms))
 }
 
 // Prepend prepends middlewares to the chain.
 // Given middlewares are added to the front of the chain.
 func (c ServerMiddlewareChain) Prepend(ms ...ServerMiddleware) ServerMiddlewareChain {
-	return append(ms, c...)
+	return slices.Concat(ms, c)
 }
 
 // PrependFunc prepends middleware functions to the chain.
 // Given middlewares are added to the front of the chain.
 func (c ServerMiddlewareChain) PrependFunc(ms ...ServerMiddlewareFunc) ServerMiddlewareChain {
-	return append(toServerMiddleware(ms), c...)
+	return slices.Concat(toServerMiddleware(ms), c)
 }
 
 // InsertAt inserts middlewares at the given index.
@@ -138,8 +138,8 @@ func (c ServerMiddlewareChain) InsertAfterAllFunc(ms ...ServerMiddlewareFunc) Se
 	return insertAfterAll(c, toServerMiddleware(ms))
 }
 
-func toServerMiddleware(fs []ServerMiddlewareFunc) []ServerMiddleware {
-	ms := make([]ServerMiddleware, 0, len(fs))
+func toServerMiddleware(fs []ServerMiddlewareFunc) ServerMiddlewareChain {
+	ms := make(ServerMiddlewareChain, 0, len(fs))
 	for _, f := range fs {
 		ms = append(ms, f)
 	}

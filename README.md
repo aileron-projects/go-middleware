@@ -128,7 +128,7 @@ so use `slices.Clone` when deriving multiple chains from one base chain.
 
 - [GoDoc](https://pkg.go.dev/github.com/aileron-projects/go-middleware)
 - [examples/server-middleware/](./examples/server-middleware/): server-side chain with logging and timeout
-- [examples/client-middleware/](./examples/client-middleware/): client-side chain with logging and timeout
+- [examples/client-middleware/](./examples/client-middleware/): client-side chain with logging and a User-Agent header
 
 ## References
 

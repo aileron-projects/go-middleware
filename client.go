@@ -10,13 +10,14 @@ var (
 	_ ClientMiddleware = ClientMiddlewareFunc(nil)
 )
 
-// NewRoundTripper returns a http round tripper with client-side middlewares.
+// NewRoundTripper returns rt wrapped with the client-side middlewares ms.
+// The first middleware becomes the outermost.
 func NewRoundTripper(rt http.RoundTripper, ms ...ClientMiddleware) http.RoundTripper {
 	return ClientMiddlewareChain(ms).Terminate(rt)
 }
 
 // ClientMiddlewareChain is the client-side middleware chain.
-// ClientMiddlewareChain is a [ClientMiddleware] itself.
+// A ClientMiddlewareChain is itself a [ClientMiddleware], so chains can be nested.
 type ClientMiddlewareChain []ClientMiddleware
 
 // ClientMiddleware implements [ClientMiddleware].
@@ -24,7 +25,8 @@ func (c ClientMiddlewareChain) ClientMiddleware(next http.RoundTripper) http.Rou
 	return c.Terminate(next)
 }
 
-// Terminate returns a round tripper with the middleware chain terminated by rt.
+// Terminate wraps rt with the middlewares in the chain and returns the result.
+// The first middleware in the chain becomes the outermost.
 func (c ClientMiddlewareChain) Terminate(rt http.RoundTripper) http.RoundTripper {
 	for _, m := range slices.Backward(c) {
 		rt = m.ClientMiddleware(rt)
@@ -32,7 +34,7 @@ func (c ClientMiddlewareChain) Terminate(rt http.RoundTripper) http.RoundTripper
 	return rt
 }
 
-// TerminateFunc returns a round tripper with the middleware chain terminated by rt.
+// TerminateFunc is like [ClientMiddlewareChain.Terminate] but takes a function.
 func (c ClientMiddlewareChain) TerminateFunc(rt RoundTripperFunc) http.RoundTripper {
 	return c.Terminate(RoundTripperFunc(rt))
 }
@@ -61,12 +63,12 @@ func (c ClientMiddlewareChain) PrependFunc(ms ...ClientMiddlewareFunc) ClientMid
 	return append(toClientMiddleware(ms), c...)
 }
 
-// InsertAt inserts middlewares at the position of index.
+// InsertAt inserts middlewares at the given index.
 // For index<=0, middlewares are added at the beginning of the chain.
-// For index>=len(c),  middlewares are added at the end of the chain.
+// For index>=len(c), middlewares are added at the end of the chain.
 //
 //	       ┌──────┬──────┬──────┬──────┬─────┬────────┐
-//	m.w.   │ m[0] │ m[1] │ m[2] │ m[3] │ ... │ m[n-1] │
+//	chain  │ m[0] │ m[1] │ m[2] │ m[3] │ ... │ m[n-1] │
 //	       ├──────┼──────┼──────┼──────┼─────┼────────┤
 //	       ↑      ↑      ↑      ↑      ↑     ↑        ↑
 //	index  0      1      2      3      4    n-1       n
@@ -74,18 +76,18 @@ func (c ClientMiddlewareChain) InsertAt(index int, ms ...ClientMiddleware) Clien
 	return insertAt(index, c, ms)
 }
 
-// InsertAtFunc inserts middleware functions at the position of index.
+// InsertAtFunc inserts middleware functions at the given index.
 func (c ClientMiddlewareChain) InsertAtFunc(index int, ms ...ClientMiddlewareFunc) ClientMiddlewareChain {
 	return insertAt(index, c, toClientMiddleware(ms))
 }
 
-// InsertAll inserts given middlewares between each middlewares in the chain.
-// Middlewares are inserted at the index of 0 to n.
-// Calling InsertAll to an empty chain returns an empty chain also.
+// InsertAll inserts the given middlewares before and after each middleware in the chain.
+// Middlewares are inserted at indexes 0 through n.
+// Calling InsertAll on an empty chain returns an empty chain.
 //
 //	insert ○      ○      ○      ○      ○      ○       ○
 //	       ┌──────┬──────┬──────┬──────┬─────┬────────┐
-//	m.w.   │ m[0] │ m[1] │ m[2] │ m[3] │ ... │ m[n-1] │
+//	chain  │ m[0] │ m[1] │ m[2] │ m[3] │ ... │ m[n-1] │
 //	       ├──────┼──────┼──────┼──────┼─────┼────────┤
 //	       ↑      ↑      ↑      ↑      ↑     ↑        ↑
 //	index  0      1      2      3      4    n-1       n
@@ -93,18 +95,18 @@ func (c ClientMiddlewareChain) InsertAll(ms ...ClientMiddleware) ClientMiddlewar
 	return insertAll(c, ms)
 }
 
-// InsertAllFunc inserts given middleware functions between each middlewares in the chain.
+// InsertAllFunc inserts the given middleware functions before and after each middleware in the chain.
 func (c ClientMiddlewareChain) InsertAllFunc(ms ...ClientMiddlewareFunc) ClientMiddlewareChain {
 	return insertAll(c, toClientMiddleware(ms))
 }
 
-// InsertBeforeAll inserts given middlewares before all middlewares in the chain.
-// Middlewares are inserted at the index of 0 to n-1.
-// Calling InsertBeforeAll to an empty chain returns an empty chain also.
+// InsertBeforeAll inserts the given middlewares before each middleware in the chain.
+// Middlewares are inserted at indexes 0 through n-1.
+// Calling InsertBeforeAll on an empty chain returns an empty chain.
 //
 //	insert ○      ○      ○      ○      ○      ○       ×
 //	       ┌──────┬──────┬──────┬──────┬─────┬────────┐
-//	m.w.   │ m[0] │ m[1] │ m[2] │ m[3] │ ... │ m[n-1] │
+//	chain  │ m[0] │ m[1] │ m[2] │ m[3] │ ... │ m[n-1] │
 //	       ├──────┼──────┼──────┼──────┼─────┼────────┤
 //	       ↑      ↑      ↑      ↑      ↑     ↑        ↑
 //	index  0      1      2      3      4    n-1       n
@@ -112,18 +114,18 @@ func (c ClientMiddlewareChain) InsertBeforeAll(ms ...ClientMiddleware) ClientMid
 	return insertBeforeAll(c, ms)
 }
 
-// InsertBeforeAllFunc inserts given middleware functions before all middlewares in the chain.
+// InsertBeforeAllFunc inserts the given middleware functions before each middleware in the chain.
 func (c ClientMiddlewareChain) InsertBeforeAllFunc(ms ...ClientMiddlewareFunc) ClientMiddlewareChain {
 	return insertBeforeAll(c, toClientMiddleware(ms))
 }
 
-// InsertAfterAll inserts given middlewares after all middlewares in the chain.
-// Middlewares are inserted at the index of 1 to n.
-// Calling InsertAfterAll to an empty chain returns an empty chain also.
+// InsertAfterAll inserts the given middlewares after each middleware in the chain.
+// Middlewares are inserted at indexes 1 through n.
+// Calling InsertAfterAll on an empty chain returns an empty chain.
 //
 //	insert ×      ○      ○      ○      ○      ○       ○
 //	       ┌──────┬──────┬──────┬──────┬─────┬────────┐
-//	m.w.   │ m[0] │ m[1] │ m[2] │ m[3] │ ... │ m[n-1] │
+//	chain  │ m[0] │ m[1] │ m[2] │ m[3] │ ... │ m[n-1] │
 //	       ├──────┼──────┼──────┼──────┼─────┼────────┤
 //	       ↑      ↑      ↑      ↑      ↑     ↑        ↑
 //	index  0      1      2      3      4    n-1       n
@@ -131,7 +133,7 @@ func (c ClientMiddlewareChain) InsertAfterAll(ms ...ClientMiddleware) ClientMidd
 	return insertAfterAll(c, ms)
 }
 
-// InsertAfterAllFunc inserts given middleware functions after all middlewares in the chain.
+// InsertAfterAllFunc inserts the given middleware functions after each middleware in the chain.
 func (c ClientMiddlewareChain) InsertAfterAllFunc(ms ...ClientMiddlewareFunc) ClientMiddlewareChain {
 	return insertAfterAll(c, toClientMiddleware(ms))
 }

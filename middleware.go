@@ -6,9 +6,9 @@ import (
 )
 
 // HandlerFunc type is an adapter to allow the
-// use of ordinary function as HTTP handlers.
+// use of ordinary functions as HTTP handlers.
 // If f is a function with the appropriate signature,
-// HandlerFunc(f) is [http.Handler] that calls f.
+// HandlerFunc(f) is an [http.Handler] that calls f.
 // HandlerFunc is the same as [http.HandlerFunc].
 //
 // Example:
@@ -24,15 +24,15 @@ func (f HandlerFunc) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f(w, r)
 }
 
-// ServerMiddleware is the server side middleware.
+// ServerMiddleware is a server-side middleware.
 type ServerMiddleware interface {
 	ServerMiddleware(next http.Handler) http.Handler
 }
 
 // ServerMiddlewareFunc type is an adapter to allow the
-// use of ordinary function as server middleware.
+// use of ordinary functions as server-side middlewares.
 // If f is a function with the appropriate signature,
-// ServerMiddlewareFunc(f) is [ServerMiddleware] that calls f.
+// ServerMiddlewareFunc(f) is a [ServerMiddleware] that calls f.
 //
 // Example:
 //
@@ -50,14 +50,14 @@ func (f ServerMiddlewareFunc) ServerMiddleware(next http.Handler) http.Handler {
 }
 
 // RoundTripperFunc type is an adapter to allow the
-// use of ordinary function as HTTP round tripper.
+// use of ordinary functions as HTTP round trippers.
 // If f is a function with the appropriate signature,
-// RoundTripperFunc(f) is [http.RoundTripper] that calls f.
+// RoundTripperFunc(f) is an [http.RoundTripper] that calls f.
 //
 // Example:
 //
-//	var r http.RoundTripper
-//	r = RoundTripperFunc(func(r *http.Request) (*http.Response, error) {
+//	var rt http.RoundTripper
+//	rt = RoundTripperFunc(func(r *http.Request) (*http.Response, error) {
 //		// Some process.
 //		return http.DefaultTransport.RoundTrip(r)
 //	})
@@ -67,15 +67,15 @@ func (f RoundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) {
 	return f(r)
 }
 
-// ClientMiddleware is the client side middleware.
+// ClientMiddleware is a client-side middleware.
 type ClientMiddleware interface {
 	ClientMiddleware(next http.RoundTripper) http.RoundTripper
 }
 
 // ClientMiddlewareFunc type is an adapter to allow the
-// use of ordinary function as client middleware.
+// use of ordinary functions as client-side middlewares.
 // If f is a function with the appropriate signature,
-// ClientMiddlewareFunc(f) is [ClientMiddleware] that calls f.
+// ClientMiddlewareFunc(f) is a [ClientMiddleware] that calls f.
 //
 // Example:
 //
@@ -93,7 +93,7 @@ func (f ClientMiddlewareFunc) ClientMiddleware(next http.RoundTripper) http.Roun
 }
 
 // insertAt inserts elems at the given index position of target.
-// It returns target itself when the elems is empty.
+// It returns target itself when elems is empty.
 func insertAt[S ~[]T, T any](index int, target, elems S) []T {
 	if len(elems) == 0 {
 		return target
@@ -102,8 +102,8 @@ func insertAt[S ~[]T, T any](index int, target, elems S) []T {
 	return slices.Insert(target, index, elems...)
 }
 
-// insertAll inserts elems before and after each elements of the target.
-// It returns target itself when the target or elems is empty.
+// insertAll inserts elems before and after each element of target.
+// It returns target itself when target or elems is empty.
 func insertAll[S ~[]T, T any](target, elems S) []T {
 	if len(target) == 0 || len(elems) == 0 {
 		return target
@@ -118,8 +118,8 @@ func insertAll[S ~[]T, T any](target, elems S) []T {
 	return arr
 }
 
-// insertBeforeAll inserts elems before each elements of the target.
-// It returns target itself when the target or elems is empty.
+// insertBeforeAll inserts elems before each element of target.
+// It returns target itself when target or elems is empty.
 func insertBeforeAll[S ~[]T, T any](target, elems S) []T {
 	if len(target) == 0 || len(elems) == 0 {
 		return target
@@ -133,8 +133,8 @@ func insertBeforeAll[S ~[]T, T any](target, elems S) []T {
 	return arr
 }
 
-// insertAfterAll inserts elems after each elements of the target.
-// It returns target itself when the target or elems is empty.
+// insertAfterAll inserts elems after each element of target.
+// It returns target itself when target or elems is empty.
 func insertAfterAll[S ~[]T, T any](target, elems S) []T {
 	if len(target) == 0 || len(elems) == 0 {
 		return target

@@ -12,7 +12,7 @@ import (
 func main() {
 	chain := middleware.ServerMiddlewareChain{} // Create an empty chain.
 	chain = chain.AppendFunc(logging, timeout)  // Append middlewares.
-	handler := chain.TerminateFunc(hello)       // Finalize with the handler.
+	handler := chain.TerminateFunc(hello)       // Terminate with the handler.
 
 	err := http.ListenAndServe(":8080", handler)
 	if err != nil {
@@ -28,12 +28,13 @@ func logging(next http.Handler) http.Handler {
 	})
 }
 
-// timeout applies request timeout of 2 seconds.
+// timeout applies a request timeout of 1 second.
 func timeout(next http.Handler) http.Handler {
 	return http.TimeoutHandler(next, time.Second, "request timeout")
 }
 
-// hello says hello after sleep. Maybe timeout.
+// hello responds "ok" after sleeping for 0 to 4 seconds,
+// so some requests time out.
 func hello(w http.ResponseWriter, r *http.Request) {
 	sleep := time.Second * time.Duration(rand.IntN(5))
 	log.Println("sleeping:", sleep)

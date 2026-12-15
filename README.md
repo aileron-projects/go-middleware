@@ -19,7 +19,7 @@
 - Middleware chains for `http.Handler` (server) and `http.RoundTripper` (client) with the same API
 - A chain is a plain slice and a middleware itself, so chains can be nested
 - Append, prepend, insert at an index, or interleave middlewares across the chain
-- No dependencies other than the standard library
+- No dependencies other than the standard library (except in tests)
 
 ## Installation
 
@@ -118,7 +118,7 @@ Each has a `...Func` variant that takes plain functions (e.g. `AppendFunc`).
 | `InsertBeforeAll`      | Insert before each middleware                            |
 | `InsertAfterAll`       | Insert after each middleware                             |
 | `InsertAll`            | Insert before and after each middleware                  |
-| `Terminate`            | Wrap the final handler or round tripper and return it    |
+| `Terminate`            | Wrap the final handler or round tripper with the chain   |
 
 Methods return the resulting chain instead of modifying the receiver in place, so assign the result.
 Like `append`, the result may share its underlying array,

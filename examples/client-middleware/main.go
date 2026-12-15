@@ -15,7 +15,7 @@ import (
 func main() {
 	chain := middleware.ClientMiddlewareChain{} // Create an empty chain.
 	chain = chain.AppendFunc(logging, timeout)  // Append middlewares.
-	roundTripper := chain.TerminateFunc(hello)  // Finalize with the handler.
+	roundTripper := chain.TerminateFunc(hello)  // Terminate with the round tripper.
 
 	r, _ := http.NewRequest(http.MethodGet, "http://localhost:8080/hello", nil)
 	w, err := roundTripper.RoundTrip(r)
@@ -35,7 +35,7 @@ func logging(next http.RoundTripper) http.RoundTripper {
 	})
 }
 
-// timeout applies request timeout of 2 seconds.
+// timeout applies a request timeout of 2 seconds.
 func timeout(next http.RoundTripper) http.RoundTripper {
 	return middleware.RoundTripperFunc(func(r *http.Request) (*http.Response, error) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
@@ -45,7 +45,8 @@ func timeout(next http.RoundTripper) http.RoundTripper {
 	})
 }
 
-// hello returns dummy response.
+// hello returns a dummy response after sleeping for 0 to 4 seconds,
+// so some requests time out.
 func hello(r *http.Request) (*http.Response, error) {
 	sleep := time.Second * time.Duration(rand.IntN(5))
 	log.Println("sleeping:", sleep)
